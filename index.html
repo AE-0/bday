@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Regalo</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(
+                    1200px 800px at 50% 20%,
+                    #2b2b4d 0%,
+                    #1a1a2a 55%,
+                    #0d0d14 100%
+                );
+            background-attachment: fixed;
+            animation: bgPulse 12s ease-in-out infinite alternate;
+            color: #ffffff;
+        }
+
+        @keyframes bgPulse {
+            0% {
+                filter: saturate(100%) brightness(100%);
+            }
+            100% {
+                filter: saturate(120%) brightness(115%);
+            }
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        #instructions {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 1rem;
+            color: rgba(255, 255, 255, 0.7);
+            padding: 10px 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 20px;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        #message-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background:
+                radial-gradient(1200px 800px at 50% 20%, rgba(255, 102, 204, 0.08), rgba(102, 204, 255, 0.05) 45%, rgba(0, 0, 0, 0.35) 70%),
+                rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(8px) saturate(140%);
+            -webkit-backdrop-filter: blur(8px) saturate(140%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+            z-index: 100;
+        }
+
+        #message-overlay.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        #message-box {
+            position: relative;
+            background: rgba(255, 255, 255, 0.08);
+            color: #eef2ff;
+            padding: 2.75rem;
+            border-radius: 16px;
+            text-align: center;
+            width: 92%;
+            max-width: 560px;
+            box-shadow:
+                0 30px 60px rgba(0, 0, 0, 0.45),
+                inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            backdrop-filter: blur(12px) saturate(140%);
+            -webkit-backdrop-filter: blur(12px) saturate(140%);
+            transform: translateY(8px) scale(0.94);
+            transition: transform 0.5s cubic-bezier(0.19, 1, 0.22, 1), box-shadow 0.5s ease;
+            overflow: hidden;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        #message-overlay.visible #message-box {
+            transform: translateY(0) scale(1);
+            box-shadow:
+                0 40px 80px rgba(0, 0, 0, 0.55),
+                inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+    #message-box h2 {
+            margin: 0 0 0.25rem 0;
+            font-family: 'Playfair Display', serif;
+            font-weight: 700;
+            letter-spacing: 0.2px;
+            font-size: clamp(2.2rem, 6vw, 3.4rem);
+            line-height: 1.1;
+            background: linear-gradient(135deg, #ffd5ec 0%, #d6f0ff 40%, #ffffff 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 2px 24px rgba(255, 255, 255, 0.2);
+        }
+
+        #message-box p {
+            font-size: 1.05rem;
+            line-height: 1.7;
+            color: rgba(240, 244, 255, 0.95);
+            letter-spacing: 0.2px;
+        }
+
+        .message-text + .message-text {
+            margin-top: 0.6rem;
+        }
+
+        .message-subtext {
+            margin-top: 1.1rem;
+            font-size: 0.9rem;
+            color: rgba(220, 228, 255, 0.85);
+            opacity: 0.95;
+        }
+
+        .message-subtext:last-of-type {
+            margin-top: 0.25rem;
+            font-size: 0.82rem;
+            color: rgba(220, 228, 255, 0.7);
+            letter-spacing: 0.3px;
+        }
+
+        #close-button {
+            background: linear-gradient(135deg, #ff66cc, #66ccff);
+            color: #0b0b14;
+            border: 0;
+            padding: 12px 26px;
+            border-radius: 999px;
+            font-size: 1rem;
+            font-weight: 800;
+            cursor: pointer;
+            margin-top: 1.4rem;
+            box-shadow: 0 10px 24px rgba(255, 102, 204, 0.25), 0 6px 16px rgba(102, 204, 255, 0.18);
+            transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+        }
+
+        #close-button:hover {
+            transform: translateY(-2px) scale(1.02);
+            filter: brightness(1.08) saturate(1.1);
+            box-shadow: 0 16px 28px rgba(255, 102, 204, 0.35), 0 10px 20px rgba(102, 204, 255, 0.25);
+        }
+
+        #close-button:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        #glitter-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 99;
+        }
+
+        .glitter {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+        }
+
+        #image-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 101;
+        }
+
+        .flying-image {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            background-size: contain;
+            background-repeat: no-repeat;
+        }
+
+        .hidden {
+            opacity: 0 !important;
+        }
+
+        .message-subtext {
+            margin-top: 1.1rem;
+            font-size: 0.6rem !important;
+            color: rgba(220, 228, 255, 0.85);
+            opacity: 0.95;
+        }
+
+        .box-decor { pointer-events: none; }
+        .sparkle {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: radial-gradient(circle at 30% 30%, #fff 0%, rgba(255,255,255,0.8) 35%, rgba(255,255,255,0) 70%);
+            filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.4));
+            animation: floatUp 8s ease-in-out infinite, twinkle 2.4s ease-in-out infinite;
+            opacity: 0.85;
+        }
+
+        .sparkle.s1 { top: 10%; left: 8%; animation-delay: 0s, 0.2s; }
+        .sparkle.s2 { top: 18%; right: 10%; animation-delay: 0.4s, 0.5s; }
+        .sparkle.s3 { bottom: 12%; left: 12%; animation-delay: 0.8s, 0.1s; }
+        .sparkle.s4 { bottom: 18%; right: 14%; animation-delay: 1.2s, 0.9s; }
+        .sparkle.s5 { top: 50%; left: -6px; animation-delay: 0.6s, 0.3s; }
+        .sparkle.s6 { top: 38%; right: -6px; animation-delay: 1.4s, 0.7s; }
+
+        @keyframes floatUp { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-10px) scale(1.05); } }
+        @keyframes twinkle { 0%, 100% { opacity: 0.85; } 50% { opacity: 0.35; } }
+    </style>
+</head>
+
+<body>
+
+    <div id="glitter-container"></div>
+    <div id="image-container"></div>
+
+    <div id="message-overlay">
+        <div id="message-box">
+            <div class="box-decor">
+                <span class="sparkle s1"></span>
+                <span class="sparkle s2"></span>
+                <span class="sparkle s3"></span>
+                <span class="sparkle s4"></span>
+                <span class="sparkle s5"></span>
+                <span class="sparkle s6"></span>
+            </div>
+            <h2>Feliz cumpleaños mi vida hermosa</h2>
+            <p class="message-text">Saluditos mi amor, espero la pases bien en tu día y no te haga enojar como siempre lo hago. Hoy es un día muy especial para ti y para todos los que te queremos, así que espero podamos celebrarlo como se debe y espero que tengas muchos regalos uwuwuwu.</p>
+            <p class="message-text">Nunca olvides que te amouuu y que lo eres todo para mi.</p>
+            <p class="message-subtext">Este mensaje también es válido como cupón para un almuerzo en el restaurante que usted quiera.</p>
+            <p class="message-subtext">Promoción válida hasta el 18/11/2026.</p>
+            <button id="close-button">Cerrar</button>
+        </div>
+    </div>
+
+    <div id="instructions">Abre la caja!</div>
+    <script>
+    let scene, camera, renderer, clock, giftBox, lid, boxBase;
+    let hemiLight, pointLight1, pointLight2;
+    let starFields = [];
+    let groundGlowMesh = null;
+
+        let isOpen = false;
+        let isOpening = false;
+        let openProgress = 0;
+
+        let openAxisLocal = null; // axis in giftBox local space
+        let openDirLocal = null; // direction (toward camera) in giftBox local space
+        let lidInitialPos = null; // Vector3
+        const lidMoveDistance = 3.0; // How far the lid flies toward the camera during opening
+        const lidTargetAngle = -Math.PI / 1.5; // rotation magnitude for the lid
+
+        const lidInitialY = 1.2;
+        const lidTargetY = 4; // How high the lid flies
+        const lidTargetRotX = -Math.PI / 1.5; // How much it tilts
+
+        const TMP = {
+            up: new THREE.Vector3(0, 1, 0),
+            boxWorldPos: new THREE.Vector3(),
+            dirToCameraWorld: new THREE.Vector3(),
+            axisWorld: new THREE.Vector3(),
+            boxWorldQuat: new THREE.Quaternion(),
+            invBoxWorldQuat: new THREE.Quaternion(),
+            quatStart: new THREE.Quaternion(),
+            quatTarget: new THREE.Quaternion(),
+            quatSlerp: new THREE.Quaternion(),
+            vecMove: new THREE.Vector3(),
+            vecLift: new THREE.Vector3(),
+        };
+
+        function init() {
+            scene = new THREE.Scene();
+            clock = new THREE.Clock();
+
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 5;
+            camera.position.y = 2;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            const MAX_PIXEL_RATIO = 1.5;
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
+            renderer.setClearColor(0x000000, 0);
+            document.body.appendChild(renderer.domElement);
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.35);
+            scene.add(ambientLight);
+
+            hemiLight = new THREE.HemisphereLight(0x7aa5ff, 0x331a3a, 0.6);
+            hemiLight.position.set(0, 4, 0);
+            scene.add(hemiLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.9);
+            directionalLight.position.set(2, 5, 5);
+            scene.add(directionalLight);
+
+            pointLight1 = new THREE.PointLight(0xff66cc, 0.8, 40);
+            pointLight1.position.set(3, 2, 0);
+            scene.add(pointLight1);
+
+            pointLight2 = new THREE.PointLight(0x66ccff, 0.7, 40);
+            pointLight2.position.set(-3, 1.5, 0);
+            scene.add(pointLight2);
+
+            scene.fog = new THREE.FogExp2(0x0e0e1a, 0.06);
+
+            createGiftBox();
+
+            createStarfield();
+            createGroundGlow();
+
+            window.addEventListener('resize', onWindowResize);
+            renderer.domElement.addEventListener('click', onClick);
+            document.getElementById('close-button').addEventListener('click', closeMessage);
+        }
+
+        function createStarfield() {
+            const layers = [
+                { count: 600, size: 0.02, radius: 45, color: 0xffffff, opacity: 0.65, rotSpeed: 0.002 },
+                { count: 400, size: 0.03, radius: 60, color: 0xdde6ff, opacity: 0.5, rotSpeed: 0.0015 },
+                { count: 250, size: 0.05, radius: 80, color: 0xffe6ff, opacity: 0.45, rotSpeed: 0.001 }
+            ];
+
+            layers.forEach(layer => {
+                const geometry = new THREE.BufferGeometry();
+                const positions = new Float32Array(layer.count * 3);
+                for (let i = 0; i < layer.count; i++) {
+                    const r = layer.radius * Math.cbrt(Math.random());
+                    const theta = Math.random() * Math.PI * 2;
+                    const phi = Math.acos(2 * Math.random() - 1);
+                    const x = r * Math.sin(phi) * Math.cos(theta);
+                    const y = r * Math.sin(phi) * Math.sin(theta);
+                    const z = r * Math.cos(phi);
+                    positions[i * 3 + 0] = x;
+                    positions[i * 3 + 1] = y;
+                    positions[i * 3 + 2] = z;
+                }
+                geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+                const material = new THREE.PointsMaterial({
+                    color: layer.color,
+                    size: layer.size,
+                    transparent: true,
+                    opacity: layer.opacity,
+                    depthWrite: false,
+                    blending: THREE.AdditiveBlending
+                });
+
+                const points = new THREE.Points(geometry, material);
+                points.userData.rotSpeed = layer.rotSpeed;
+                scene.add(points);
+                starFields.push(points);
+            });
+        }
+
+        function createGroundGlow() {
+            const size = 256;
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createRadialGradient(size/2, size/2, 10, size/2, size/2, size/2);
+            grad.addColorStop(0, 'rgba(255, 102, 204, 0.45)');
+            grad.addColorStop(0.6, 'rgba(255, 102, 204, 0.15)');
+            grad.addColorStop(1, 'rgba(255, 102, 204, 0.0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, size, size);
+
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
+            texture.needsUpdate = true;
+
+            const mat = new THREE.MeshBasicMaterial({ map: texture, transparent: true, opacity: 0.7 });
+            const geo = new THREE.PlaneGeometry(6.5, 6.5);
+            groundGlowMesh = new THREE.Mesh(geo, mat);
+            groundGlowMesh.rotation.x = -Math.PI / 2;
+            groundGlowMesh.position.y = 0.01; 
+            scene.add(groundGlowMesh);
+        }
+
+        function createGlitter() {
+            const container = document.getElementById('glitter-container');
+            for (let i = 0; i < 100; i++) {
+                const glitter = document.createElement('div');
+                glitter.classList.add('glitter');
+                const size = Math.random() * 4 + 1;
+                glitter.style.width = `${size}px`;
+                glitter.style.height = `${size}px`;
+                glitter.style.left = `${Math.random() * 100}%`;
+                glitter.style.bottom = '-10px';
+                container.appendChild(glitter);
+            }
+
+            anime({
+                targets: '.glitter',
+                translateY: [0, -window.innerHeight - 10],
+                translateX: () => anime.random(-window.innerWidth / 4, window.innerWidth / 4),
+                scale: [1, 0],
+                opacity: [1, 0],
+                easing: 'easeOutExpo',
+                duration: () => anime.random(2000, 4000),
+                delay: anime.stagger(10),
+                complete: () => {
+                    container.innerHTML = '';
+                }
+            });
+        }
+
+        function createFlyingImages() {
+            const container = document.getElementById('image-container');
+            const images = [
+                'src/assets/cinna-burger.png',
+                'src/assets/cinna-burger-2.png',
+                'src/assets/sparkles.png'
+
+            ];
+
+            for (let i = 0; i < 40; i++) {
+                const img = document.createElement('div');
+                img.classList.add('flying-image');
+                img.style.backgroundImage = `url(${images[i % images.length]})`;
+                img.style.left = `${Math.random() * 100}%`;
+                img.style.bottom = '-100px';
+                container.appendChild(img);
+            }
+
+            anime({
+                targets: '.flying-image',
+                translateY: [0, -window.innerHeight - 100],
+                translateX: () => anime.random(-window.innerWidth / 3, window.innerWidth / 3),
+                rotate: () => anime.random(-360, 360),
+                scale: [1, 0.5],
+                opacity: [1, 0],
+                easing: 'easeOutExpo',
+                duration: () => anime.random(9000, 15000),
+                delay: anime.stagger(50),
+                complete: () => {
+                    container.innerHTML = '';
+                }
+            });
+        }
+
+        function createGiftBox() {
+            giftBox = new THREE.Group();
+
+            const width = 2;
+            const height = 1;
+            const depth = 2;
+            const thickness = 0.12;
+
+            const pinkMaterial = new THREE.MeshStandardMaterial({
+                color: 0xff66cc,
+                metalness: 0.25,
+                roughness: 0.6,
+                side: THREE.DoubleSide
+            });
+
+            boxBase = new THREE.Group();
+
+            const halfW = width / 2;
+            const halfH = height / 2;
+            const halfD = depth / 2;
+
+            const leftGeo = new THREE.BoxGeometry(thickness, height, depth);
+            const leftMesh = new THREE.Mesh(leftGeo, pinkMaterial);
+            leftMesh.position.x = -halfW + thickness / 2;
+            boxBase.add(leftMesh);
+
+            const rightGeo = new THREE.BoxGeometry(thickness, height, depth);
+            const rightMesh = new THREE.Mesh(rightGeo, pinkMaterial);
+            rightMesh.position.x = halfW - thickness / 2;
+            boxBase.add(rightMesh);
+
+            const frontGeo = new THREE.BoxGeometry(width - 2 * thickness, height, thickness);
+            const frontMesh = new THREE.Mesh(frontGeo, pinkMaterial);
+            frontMesh.position.z = halfD - thickness / 2;
+            boxBase.add(frontMesh);
+
+            const backGeo = new THREE.BoxGeometry(width - 2 * thickness, height, thickness);
+            const backMesh = new THREE.Mesh(backGeo, pinkMaterial);
+            backMesh.position.z = -halfD + thickness / 2;
+            boxBase.add(backMesh);
+
+            const bottomGeo = new THREE.BoxGeometry(width, thickness, depth - 0.02);
+            const bottomMesh = new THREE.Mesh(bottomGeo, pinkMaterial);
+            bottomMesh.position.y = -halfH + thickness / 2;
+            boxBase.add(bottomMesh);
+
+            boxBase.position.y = 0.5;
+
+            const lidGeometry = new THREE.BoxGeometry(2.1, 0.35, 2.1);
+            const lidMaterial = new THREE.MeshStandardMaterial({
+                color: 0xff66cc,
+                metalness: 0.45,
+                roughness: 0.45,
+                side: THREE.DoubleSide
+            });
+            lid = new THREE.Mesh(lidGeometry, lidMaterial);
+            lid.position.y = lidInitialY; 
+            lidInitialPos = lid.position.clone();
+
+            const ribbonMaterial = new THREE.MeshStandardMaterial({
+                color: 0xc2185b,
+                metalness: 0.3,
+                roughness: 0.5
+            });
+
+            const ribbonThickness = 0.01;
+            const ribbonWidth = 0.3;
+            const epsilon = 0.01;
+
+            const baseFront = new THREE.Mesh(
+                new THREE.BoxGeometry(ribbonWidth, height, ribbonThickness),
+                ribbonMaterial
+            );
+            baseFront.position.set(0, 0, halfD + epsilon);
+            boxBase.add(baseFront);
+
+            const baseBack = new THREE.Mesh(
+                new THREE.BoxGeometry(ribbonWidth, height, ribbonThickness),
+                ribbonMaterial
+            );
+            baseBack.position.set(0, 0, -halfD - epsilon);
+            boxBase.add(baseBack);
+
+            const baseLeft = new THREE.Mesh(
+                new THREE.BoxGeometry(ribbonThickness, height, ribbonWidth),
+                ribbonMaterial
+            );
+            baseLeft.position.set(-halfW - epsilon, 0, 0);
+            boxBase.add(baseLeft);
+
+            const baseRight = new THREE.Mesh(
+                new THREE.BoxGeometry(ribbonThickness, height, ribbonWidth),
+                ribbonMaterial
+            );
+            baseRight.position.set(halfW + epsilon, 0, 0);
+            boxBase.add(baseRight);
+
+            const lidHalfW = 2.1 / 2;
+            const lidHalfD = 2.1 / 2;
+            const lidH = 0.35;
+
+            const lidFront = new THREE.Mesh(
+                new THREE.BoxGeometry(ribbonWidth, lidH, ribbonThickness),
+                ribbonMaterial
+            );
+            lidFront.position.set(0, 0, lidHalfD + epsilon);
+            lid.add(lidFront);
+
+            const lidBack = new THREE.Mesh(
+                new THREE.BoxGeometry(ribbonWidth, lidH, ribbonThickness),
+                ribbonMaterial
+            );
+            lidBack.position.set(0, 0, -lidHalfD - epsilon);
+            lid.add(lidBack);
+
+            const lidLeft = new THREE.Mesh(
+                new THREE.BoxGeometry(ribbonThickness, lidH, ribbonWidth),
+                ribbonMaterial
+            );
+            lidLeft.position.set(-lidHalfW - epsilon, 0, 0);
+            lid.add(lidLeft);
+
+            const lidRight = new THREE.Mesh(
+                new THREE.BoxGeometry(ribbonThickness, lidH, ribbonWidth),
+                ribbonMaterial
+            );
+            lidRight.position.set(lidHalfW + epsilon, 0, 0);
+            lid.add(lidRight);
+
+            const topRibbonY = lidH / 2 + 0.005;
+            const topRibbon1 = new THREE.Mesh(
+                new THREE.BoxGeometry(2.1, ribbonThickness, ribbonWidth),
+                ribbonMaterial
+            );
+            topRibbon1.position.set(0, topRibbonY, 0);
+            lid.add(topRibbon1);
+
+            const topRibbon2 = new THREE.Mesh(
+                new THREE.BoxGeometry(ribbonWidth, ribbonThickness, 2.1),
+                ribbonMaterial
+            );
+            topRibbon2.position.set(0, topRibbonY, 0);
+            lid.add(topRibbon2);
+
+
+            giftBox.add(boxBase);
+            giftBox.add(lid);
+
+            scene.add(giftBox);
+            giftBox.rotation.y = Math.PI / 9; // 20 degrees
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function onClick() {
+            if (!isOpen && !isOpening) {
+                isOpening = true;
+                document.getElementById('instructions').classList.add('hidden');
+
+                createGlitter();
+                createFlyingImages();
+
+                const boxWorldPos = TMP.boxWorldPos;
+                giftBox.getWorldPosition(boxWorldPos);
+                const dirToCameraWorld = TMP.dirToCameraWorld.copy(camera.position).sub(boxWorldPos).normalize();
+
+                let axisWorld = TMP.axisWorld.crossVectors(dirToCameraWorld, TMP.up);
+                if (axisWorld.lengthSq() < 1e-6) {
+                    axisWorld.set(1, 0, 0);
+                }
+                axisWorld.normalize();
+
+                const boxWorldQuat = TMP.boxWorldQuat;
+                giftBox.getWorldQuaternion(boxWorldQuat);
+                const invBoxWorldQuat = TMP.invBoxWorldQuat.copy(boxWorldQuat).invert();
+                openAxisLocal = axisWorld.clone().applyQuaternion(invBoxWorldQuat).normalize();
+                openDirLocal = dirToCameraWorld.clone().applyQuaternion(invBoxWorldQuat).normalize();
+                if (!lidInitialPos) lidInitialPos = lid.position.clone();
+            }
+        }
+
+        function closeMessage() {
+            document.getElementById('message-overlay').classList.remove('visible');
+
+            isOpen = false;
+            isOpening = false;
+            openProgress = 0;
+            openAxisLocal = null;
+            openDirLocal = null;
+
+            try {
+                if (window.anime) {
+                    anime.remove('.glitter');
+                    anime.remove('.flying-image');
+                }
+            } catch (_) { }
+            const glitterContainer = document.getElementById('glitter-container');
+            const imageContainer = document.getElementById('image-container');
+            if (glitterContainer) glitterContainer.innerHTML = '';
+            if (imageContainer) imageContainer.innerHTML = '';
+
+            if (lidInitialPos) {
+                lid.position.copy(lidInitialPos);
+            } else {
+                lid.position.set(0, lidInitialY, 0);
+                lidInitialPos = lid.position.clone();
+            }
+            lid.rotation.set(0, 0, 0);
+
+            document.getElementById('instructions').classList.remove('hidden');
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const elapsedTime = clock.getElapsedTime();
+
+            const t = elapsedTime;
+            if (pointLight1) {
+                pointLight1.position.x = Math.cos(t * 0.7) * 3.5;
+                pointLight1.position.z = Math.sin(t * 0.7) * 3.5;
+                pointLight1.position.y = 1.5 + Math.sin(t * 1.1) * 0.8;
+            }
+            if (pointLight2) {
+                pointLight2.position.x = Math.cos(t * -0.9 + Math.PI / 3) * 4.2;
+                pointLight2.position.z = Math.sin(t * -0.9 + Math.PI / 3) * 4.2;
+                pointLight2.position.y = 1.2 + Math.cos(t * 0.9) * 0.6;
+            }
+
+            for (const f of starFields) {
+                f.rotation.y += f.userData.rotSpeed;
+            }
+            if (groundGlowMesh) {
+                const base = 0.55;
+                const amp = 0.15;
+                groundGlowMesh.material.opacity = base + amp * (0.5 + 0.5 * Math.sin(t * 1.2));
+            }
+
+            if (isOpening) {
+                openProgress += 0.015; 
+
+                const easedProgress = 1 - Math.pow(1 - openProgress, 3); 
+
+                if (openAxisLocal && openDirLocal) {
+                    const startQuat = TMP.quatStart.identity();
+                    const targetQuat = TMP.quatTarget.setFromAxisAngle(openAxisLocal, lidTargetAngle);
+                    const slerped = TMP.quatSlerp.copy(startQuat).slerp(targetQuat, easedProgress);
+                    lid.setRotationFromQuaternion(slerped);
+
+                    const move = TMP.vecMove.copy(openDirLocal).multiplyScalar(lidMoveDistance * easedProgress);
+                    const lift = TMP.vecLift.set(0, (lidTargetY - lidInitialY) * easedProgress, 0);
+                    lid.position.copy(lidInitialPos).add(move).add(lift);
+                } else {
+                    lid.position.y = lidInitialY + (lidTargetY - lidInitialY) * easedProgress;
+                    lid.rotation.x = lidTargetRotX * easedProgress;
+                }
+
+                if (openProgress >= 1) {
+                    isOpening = false;
+                    isOpen = true;
+                    openProgress = 1;
+
+                    if (openAxisLocal && openDirLocal) {
+                        lid.setRotationFromQuaternion(TMP.quatTarget.setFromAxisAngle(openAxisLocal, lidTargetAngle));
+                        const finalMove = TMP.vecMove.copy(openDirLocal).multiplyScalar(lidMoveDistance);
+                        const finalLift = TMP.vecLift.set(0, (lidTargetY - lidInitialY), 0);
+                        lid.position.copy(lidInitialPos).add(finalMove).add(finalLift);
+                    } else {
+                        lid.position.y = lidTargetY;
+                        lid.rotation.x = lidTargetRotX;
+                    }
+
+                    document.getElementById('message-overlay').classList.add('visible');
+                }
+
+            } else if (isOpen) {
+                giftBox.rotation.y += 0.0005;
+            } else {
+                giftBox.rotation.y += 0.0007;
+                giftBox.position.x = Math.sin(elapsedTime * 12) * 0.015;
+                giftBox.position.z = Math.cos(elapsedTime * 12) * 0.015;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        init();
+        animate();
+    </script>
+</body>
+
+</html>
